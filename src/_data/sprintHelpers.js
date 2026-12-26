@@ -56,16 +56,32 @@ module.exports = function () {
     return start > today;
   });
 
-  // Weekly check-ins run every Sunday indefinitely, so the page only names the
-  // next few and says the rest continues. Each one carries its activity, if any.
+  // Weekly check-ins run every Sunday while a round is on, so the page only names
+  // the next few and says the rest continues. Each one carries its activity, if any.
   const withActivity = (date) => ({
     date,
     activity: activities.find((a) => a.date === date) ?? null,
   });
-  const [nextCheckin, ...laterCheckins] = nextSundays(3, today).map(withActivity);
+  // Check-ins only fall inside a round: after the last round ends (or between
+  // rounds) the page shows the break instead of more Sundays.
+  const inRound = (date) =>
+    rounds.length === 0 ||
+    rounds.some((r) => date >= r.startDate && (!r.endDate || date <= r.endDate));
+  const lastRound = rounds[rounds.length - 1];
+  const seasonEnd = lastRound?.endDate ?? null;
+  const checkins = nextSundays(26, today)
+    .filter(inRound)
+    .slice(0, 3)
+    .map((date) => ({ ...withActivity(date), year: date.slice(0, 4), isLast: date === seasonEnd }));
+  const [nextCheckin = null, ...laterCheckins] = checkins;
+
+  // True when the last round ends among the Sundays listed: no "every Sunday
+  // after that" line, and the break note shows instead.
+  const seasonEndsInView = checkins.some((c) => c.isLast);
 
   return {
     defaults,
+    seasonEndsInView,
     venues,
     nextCheckin,
     laterCheckins,

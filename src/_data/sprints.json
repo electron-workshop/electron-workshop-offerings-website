@@ -1,8 +1,15 @@
 {
   "defaults": {
-    "online": "https://evenue.electronworkshop.com.au/rooms/vpu-ci4-ut4-14k/join",
+    "online": "https://evenue.electronworkshop.com.au/evenue/vpu-ci4-ut4-14k",
     "time": "10:00",
-    "dayOfWeek": "Sunday"
+    "timezone": "Australia/Melbourne",
+    "timezoneLabel": "Melbourne",
+    "alsoIn": [
+      { "label": "Perth (WA)", "timezone": "Australia/Perth" },
+      { "label": "Auckland (NZ)", "timezone": "Pacific/Auckland" }
+    ],
+    "dayOfWeek": "Sunday",
+    "breakNote": "The weekly check-in is on its summer break and returns in the new year. The first date will be posted here."
   },
   "rounds": [
     {
@@ -20,7 +27,7 @@
       "title": "Round 2",
       "startDate": "2026-07-05",
       "endDate": "2026-12-27",
-      "period": "From July",
+      "period": "July to December",
       "focus": "Open source and community projects — bring one, join one, or lend your skills to one."
     }
   ],

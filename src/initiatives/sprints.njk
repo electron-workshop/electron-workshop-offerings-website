@@ -31,14 +31,31 @@ tags: ['coworking']
 {% endif %}
 
 {# ─── Next check-in ────────────────────────────────────────────────────────── #}
+{% set tz = sprintHelpers.defaults %}
+{% if sprintHelpers.nextCheckin %}
 <div class="card border-primary border-2 mb-4">
-  <div class="card-header bg-primary text-white py-2">
+  <div class="card-header bg-primary text-white py-2 d-flex justify-content-between align-items-center">
     <span class="fw-semibold"><i class="bi bi-calendar-check"></i> Next Check-in</span>
+    {% if sprintHelpers.nextCheckin.isLast %}
+    <span class="badge bg-warning text-dark">Last check-in of {{ sprintHelpers.nextCheckin.year }}</span>
+    {% endif %}
   </div>
   <div class="card-body">
-    <p class="fs-5 fw-semibold mb-3">
-      <span data-date="{{ sprintHelpers.nextCheckin.date }}" data-time="{{ sprintHelpers.defaults.time }}">{{ sprintHelpers.nextCheckin.date }}</span>
+    <p class="fs-5 fw-semibold mb-1">
+      <span data-date="{{ sprintHelpers.nextCheckin.date }}" data-time="{{ tz.time }}">{{ sprintHelpers.nextCheckin.date }}</span>
+      <span class="fs-6 fw-normal text-muted">{{ tz.timezoneLabel }} time</span>
     </p>
+    {% if tz.alsoIn.length %}
+    <p class="small text-muted mb-3">
+      {% for z in tz.alsoIn %}<span data-also-date="{{ sprintHelpers.nextCheckin.date }}" data-also-time="{{ tz.time }}" data-from-tz="{{ tz.timezone }}" data-to-tz="{{ z.timezone }}" data-label="{{ z.label }}">{{ z.label }}</span>{% if not loop.last %} · {% endif %}{% endfor %}
+    </p>
+    {% else %}<div class="mb-3"></div>{% endif %}
+    {% if sprintHelpers.nextCheckin.isLast %}
+    <div class="alert alert-warning d-flex gap-2 py-2 mb-3">
+      <i class="bi bi-sun mt-1"></i>
+      <div class="small">This is the last weekly check-in for the year. After it, check-ins take a summer break and return in the new year.</div>
+    </div>
+    {% endif %}
     {% if sprintHelpers.nextCheckin.activity %}
     {% set act = sprintHelpers.nextCheckin.activity %}
     <div class="alert alert-info d-flex gap-2 py-2 mb-3">
@@ -69,6 +86,12 @@ tags: ['coworking']
     </div>
   </div>
 </div>
+{% else %}
+<div class="alert alert-warning d-flex gap-2 mb-4">
+  <i class="bi bi-sun mt-1"></i>
+  <div>{{ tz.breakNote }}</div>
+</div>
+{% endif %}
 
 {# ─── How it works ─────────────────────────────────────────────────────────── #}
 <h2 class="h5 border-bottom border-2 border-primary d-inline-block pb-1 mb-3">How it works</h2>
@@ -100,6 +123,7 @@ tags: ['coworking']
 </div>
 
 {# ─── Upcoming Sundays ─────────────────────────────────────────────────────── #}
+{% if sprintHelpers.laterCheckins.length %}
 <h2 class="h5 border-bottom border-2 border-primary d-inline-block pb-1 mb-3">Upcoming</h2>
 <ul class="list-group mb-2">
   {% for checkin in sprintHelpers.laterCheckins %}
@@ -115,12 +139,17 @@ tags: ['coworking']
   </li>
   {% endfor %}
 </ul>
+{% endif %}
+{% if sprintHelpers.seasonEndsInView %}
+<p class="small text-muted mb-4">{{ tz.breakNote }}</p>
+{% elif sprintHelpers.nextCheckin %}
 <p class="small text-muted mb-4">
   …and every Sunday after that. Same time, same places — online on eVenue and in person at
   {% for venue in sprintHelpers.venues %}{{ venue.name }}{% if not loop.last %}, {% endif %}{% endfor %},
   so there's nothing new to check each week.
   Every so often we plan something for the Sunday afternoon — those get called out above when they're coming up.
 </p>
+{% endif %}
 
 {# ─── In-person venues ─────────────────────────────────────────────────────── #}
 {% if sprintHelpers.venues.length %}
@@ -277,6 +306,40 @@ tags: ['coworking']
     const date = fmtDate(el.dataset.date);
     const time = el.dataset.time ? ` at ${fmtTime(el.dataset.time)}` : "";
     el.textContent = date + time;
+  });
+
+  // The same moment in other time zones: find the instant of the check-in's
+  // wall-clock time in its home zone, then show it in each other zone.
+  const offsetMs = (instant, tz) => {
+    const p = Object.fromEntries(
+      new Intl.DateTimeFormat("en-AU", {
+        timeZone: tz, hourCycle: "h23",
+        year: "numeric", month: "2-digit", day: "2-digit",
+        hour: "2-digit", minute: "2-digit", second: "2-digit",
+      }).formatToParts(instant).map((x) => [x.type, x.value])
+    );
+    return Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute, p.second) - instant;
+  };
+  const instantIn = (iso, hm, tz) => {
+    const [y, mo, d] = iso.split("-").map(Number);
+    const [h, mi] = hm.split(":").map(Number);
+    const guess = Date.UTC(y, mo - 1, d, h, mi);
+    const first = guess - offsetMs(guess, tz);
+    return guess - offsetMs(first, tz);
+  };
+
+  document.querySelectorAll("[data-also-date]").forEach((el) => {
+    try {
+      const { alsoDate, alsoTime, fromTz, toTz, label } = el.dataset;
+      const at = new Date(instantIn(alsoDate, alsoTime, fromTz));
+      const sameDay =
+        at.toLocaleDateString("en-CA", { timeZone: toTz }) === alsoDate;
+      const time = at.toLocaleTimeString("en-AU", {
+        timeZone: toTz, hour: "numeric", minute: "2-digit",
+      }).replace(/\s?([ap])m$/i, (_, x) => ` ${x.toUpperCase()}M`);
+      const day = sameDay ? "" : ` ${at.toLocaleDateString("en-AU", { timeZone: toTz, weekday: "short" })}`;
+      el.textContent = `${time}${day} in ${label}`;
+    } catch (e) { /* leave the label as is */ }
   });
 })();
 </script>
