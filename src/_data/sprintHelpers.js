@@ -1,4 +1,8 @@
+const fs = require("fs");
+const path = require("path");
 const sprintsData = require("./sprints.json");
+
+const NOTES_DIR = path.join(__dirname, "..", "initiatives", "sprints", "notes");
 
 function localISO(d) {
   const y = d.getFullYear();
@@ -33,10 +37,6 @@ module.exports = function () {
     return today >= start && (!end || today <= end);
   }) ?? null;
 
-  const pastRounds = rounds.filter((r) => {
-    return r.endDate && new Date(r.endDate + "T00:00:00") < today;
-  });
-
   // Sprint arc logic — arcs can be absent (between rounds)
   const sprints = items.map((s) => ({ ...s }));
 
@@ -45,16 +45,6 @@ module.exports = function () {
     const end   = new Date(s.endDate   + "T00:00:00");
     return today >= start && today <= end;
   }) ?? null;
-
-  const past = sprints.filter((s) => {
-    const end = new Date(s.endDate + "T00:00:00");
-    return end < today;
-  });
-
-  const upcoming = sprints.filter((s) => {
-    const start = new Date(s.startDate + "T00:00:00");
-    return start > today;
-  });
 
   // Weekly check-ins run every Sunday while a round is on, so the page only names
   // the next few and says the rest continues. Each one carries its activity, if any.
@@ -79,16 +69,45 @@ module.exports = function () {
   // after that" line, and the break note shows instead.
   const seasonEndsInView = checkins.some((c) => c.isLast);
 
+  // Round history: every round that has started, with the sprint arcs that ran in
+  // it and one entry per Sunday held so far. A Sunday links to its notes once
+  // src/initiatives/sprints/notes/<date>.md exists.
+  const todayISO = localISO(today);
+  const hasNote = (date) => fs.existsSync(path.join(NOTES_DIR, `${date}.md`));
+  const history = rounds
+    .filter((r) => r.startDate <= todayISO)
+    .map((r, i) => {
+      const next = rounds[rounds.indexOf(r) + 1];
+      const lastDay = r.endDate && r.endDate < todayISO ? r.endDate : todayISO;
+      const skipped = r.skipped ?? [];
+      const sundays = [];
+      for (const date of nextSundays(60, new Date(r.startDate + "T00:00:00"))) {
+        if (date > lastDay) break;
+        if (skipped.includes(date)) continue;
+        sundays.push({ date, note: hasNote(date) ? `/initiatives/sprints/notes/${date}/` : null });
+      }
+      // An arc belongs to the round it started in; arcs before the first round
+      // (Sprint 0, the planning arc) go with the first.
+      const arcs = items.filter(
+        (s) => (i === 0 || s.startDate >= r.startDate) && (!next || s.startDate < next.startDate)
+      );
+      return {
+        ...r,
+        id: r.title.toLowerCase().replace(/[^a-z0-9]+/g, "-"),
+        isCurrent: r === currentRound,
+        sundays,
+        arcs,
+      };
+    });
+
   return {
     defaults,
+    history,
     seasonEndsInView,
     venues,
     nextCheckin,
     laterCheckins,
     currentRound,
-    pastRounds,
     current,
-    past,
-    upcoming,
   };
 };

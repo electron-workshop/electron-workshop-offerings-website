@@ -110,6 +110,7 @@ Defined in `src/_data/navbar.json`. Items with `"footer": true` also appear in t
 
 /initiatives/
   /initiatives/sprints/     Electron Sprints programme
+    /initiatives/sprints/notes/YYYY-MM-DD/   notes from one Sunday check-in
   /initiatives/electron-network/   Electron Network (stub)
 ```
 
@@ -138,7 +139,7 @@ Defined in `src/_data/navbar.json`. Items with `"footer": true` also appear in t
 | `awarenessdays.json` | Global awareness festival definitions — drives `/awareness/[slug]/` pages |
 | `awarenessevents.json` | Community-submitted events for each awareness day |
 | `thememonths.json` | Themed monthly focus areas (e.g. October = Robotics, December = DAOs) shown on Calendar page |
-| `sprints.json` | Sprint data for the Sprints initiative page |
+| `sprints.json` | Sprint data for the Sprints initiative page: rounds, sprint arcs (`items`), venues, activities. A round may list `skipped` Sundays (`"skipped": ["2026-04-05"]`) that had no check-in |
 | `sprintHelpers.js` | Computed data helpers for sprints |
 | `initiatives.json` | Legacy — initiatives data (Sprints, Electron Network) |
 | `redirects.json` | Old or moving addresses and where they lead — see "Move a page or add a redirect" |

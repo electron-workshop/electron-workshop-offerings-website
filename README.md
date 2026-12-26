@@ -11,6 +11,10 @@ The `/initiatives/sprints/` page hosts the weekly Sunday Check-in, which runs in
 
 Site copy about the check-in (the sprints page, home cards, about page) should reflect the current round's focus. Schedule data lives in `src/_data/sprints.json`; derived dates in `src/_data/sprintHelpers.js`.
 
+### Notes for a Sunday
+
+Under "How we got here", each round has a collapsed **Check-in notes** box with a button for every Sunday it ran. To publish the notes for one, add `src/initiatives/sprints/notes/YYYY-MM-DD.md` (plain markdown; front matter is optional, `title` overrides the default). It is built at `/initiatives/sprints/notes/YYYY-MM-DD/` and that Sunday's button becomes a link. If a Sunday had no check-in, add it to the round's `skipped` list in `sprints.json`.
+
 ## Prerequisites
 
 - Node.js (version 18 or higher)

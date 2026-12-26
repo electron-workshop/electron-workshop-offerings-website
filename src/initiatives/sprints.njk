@@ -159,14 +159,16 @@ tags: ['coworking']
 </div>
 {% endif %}
 
-{% if sprintHelpers.pastRounds.length %}
+{% if sprintHelpers.history.length %}
 <h2 class="h5 border-bottom border-2 border-primary d-inline-block pb-1 mb-3">How we got here</h2>
-{% for r in sprintHelpers.pastRounds %}
+{% for r in sprintHelpers.history %}
 <div class="card bg-light border-0 mb-3">
   <div class="card-body">
     <h3 class="h6 fw-semibold mb-1">
-      <i class="bi bi-check-circle text-success"></i> {{ r.title }}
+      {% if r.isCurrent %}<i class="bi bi-flag text-primary"></i>{% else %}<i class="bi bi-check-circle text-success"></i>{% endif %}
+      {{ r.title }}
       {% if r.period %}<span class="text-muted fw-normal ms-1">— {{ r.period }}</span>{% endif %}
+      {% if r.isCurrent %}<span class="badge bg-primary-subtle text-primary-emphasis fw-normal ms-1">in progress</span>{% endif %}
     </h3>
     <p class="small text-muted mb-0">{{ r.focus }}</p>
     {% if r.phases.length %}
@@ -176,55 +178,56 @@ tags: ['coworking']
       {% endfor %}
     </ul>
     {% endif %}
+
+    {% if r.arcs.length %}
+    <div class="card mt-3">
+      <div class="card-header bg-white py-2" role="button"
+           data-bs-toggle="collapse" data-bs-target="#arcs-{{ r.id }}" aria-expanded="false" aria-controls="arcs-{{ r.id }}">
+        <div class="d-flex justify-content-between align-items-center">
+          <span class="small fw-semibold"><i class="bi bi-layers"></i> Sprint arc history</span>
+          <i class="bi bi-chevron-down small"></i>
+        </div>
+      </div>
+      <div id="arcs-{{ r.id }}" class="collapse">
+        <ul class="list-group list-group-flush">
+          {% for s in r.arcs %}
+          <li class="list-group-item py-1 small text-muted">
+            <strong>{{ s.title }}</strong>
+            {% if s.description %}<span class="ms-1">— {{ s.description }}</span>{% endif %}
+          </li>
+          {% endfor %}
+        </ul>
+      </div>
+    </div>
+    {% endif %}
+
+    {% if r.sundays.length %}
+    <div class="card mt-3">
+      <div class="card-header bg-white py-2" role="button"
+           data-bs-toggle="collapse" data-bs-target="#sundays-{{ r.id }}" aria-expanded="false" aria-controls="sundays-{{ r.id }}">
+        <div class="d-flex justify-content-between align-items-center">
+          <span class="small fw-semibold"><i class="bi bi-journal-text"></i> Check-in notes
+            <span class="text-muted fw-normal">· {{ r.sundays.length }} Sundays</span></span>
+          <i class="bi bi-chevron-down small"></i>
+        </div>
+      </div>
+      <div id="sundays-{{ r.id }}" class="collapse">
+        <div class="card-body d-flex flex-wrap gap-2">
+          {% for s in r.sundays %}
+          {% if s.note %}
+          <a href="{{ s.note }}" class="btn btn-sm btn-outline-primary" data-short-date="{{ s.date }}">{{ s.date }}</a>
+          {% else %}
+          <button type="button" class="btn btn-sm btn-outline-secondary" disabled
+                  title="Notes for this Sunday are coming" data-short-date="{{ s.date }}">{{ s.date }}</button>
+          {% endif %}
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+    {% endif %}
   </div>
 </div>
 {% endfor %}
-{% if sprintHelpers.currentRound %}
-<p class="small text-muted mb-4">
-  {{ sprintHelpers.currentRound.period }} we started {{ sprintHelpers.currentRound.title }},
-  shifting the focus to open source and community projects.
-</p>
-{% endif %}
-{% endif %}
-
-{% if sprintHelpers.past.length or sprintHelpers.upcoming.length %}
-<div class="card mb-4">
-  <div class="card-header bg-light py-2" style="cursor:pointer"
-       data-bs-toggle="collapse" data-bs-target="#sprintArcs" aria-expanded="false">
-    <div class="d-flex justify-content-between align-items-center">
-      <span class="h6 mb-0"><i class="bi bi-layers"></i> Sprint arc history</span>
-      <i class="bi bi-chevron-down small"></i>
-    </div>
-  </div>
-  <div id="sprintArcs" class="collapse">
-    {% if sprintHelpers.upcoming.length %}
-    <div class="px-3 pt-3 pb-1">
-      <p class="small text-muted fw-semibold mb-2 text-uppercase" style="letter-spacing:.06em;font-size:.75rem">Upcoming</p>
-      <ul class="list-group list-group-flush mb-2">
-        {% for s in sprintHelpers.upcoming %}
-        <li class="list-group-item px-0 py-1 small">
-          <strong>{{ s.title }}</strong>
-          {% if s.description %}<span class="text-muted ms-1">— {{ s.description }}</span>{% endif %}
-        </li>
-        {% endfor %}
-      </ul>
-    </div>
-    {% endif %}
-    {% if sprintHelpers.past.length %}
-    <div class="px-3 pt-3 pb-3">
-      <p class="small text-muted fw-semibold mb-2 text-uppercase" style="letter-spacing:.06em;font-size:.75rem">Completed</p>
-      <ul class="list-group list-group-flush">
-        {% for s in sprintHelpers.past %}
-        <li class="list-group-item px-0 py-1 small text-muted">
-          <strong>{{ s.title }}</strong>
-          {% if s.description %}<span class="ms-1">— {{ s.description }}</span>{% endif %}
-        </li>
-        {% endfor %}
-      </ul>
-    </div>
-    {% endif %}
-  </div>
-</div>
 {% endif %}
 
 {# ─── Resources ────────────────────────────────────────────────────────────── #}
@@ -280,6 +283,11 @@ tags: ['coworking']
     const hr = parseInt(h, 10);
     return `${hr % 12 || 12}:${m} ${hr >= 12 ? "PM" : "AM"}`;
   };
+
+  document.querySelectorAll("[data-short-date]").forEach((el) => {
+    el.textContent = new Date(el.dataset.shortDate + "T00:00:00")
+      .toLocaleDateString("en-AU", { day: "numeric", month: "short" });
+  });
 
   document.querySelectorAll("[data-date]").forEach((el) => {
     const date = fmtDate(el.dataset.date);
